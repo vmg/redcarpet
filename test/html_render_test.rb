@@ -53,6 +53,13 @@ class HTMLRenderTest < Redcarpet::TestCase
     assert_equal "<p><a href=\"/?a=b&c=d\">/?a=b&amp;c=d</a></p>", output
   end
 
+  def test_that_tilde_in_href_is_not_percent_encoded
+    markdown = %([foo](https://example.com#:~:text=bar) [home](https://example.com/~user) ![pic](https://example.com/~user.png) [gap](https://example.com/a b))
+    expected = %(<p><a href="https://example.com#:~:text=bar">foo</a> <a href="https://example.com/~user">home</a> <img src="https://example.com/~user.png" alt="pic"> <a href="https://example.com/a%20b">gap</a></p>)
+
+    assert_equal expected, render(markdown)
+  end
+
   def test_that_no_links_flag_works
     markdown = %([This link](http://example.net/) <a href="links.html">links</a>)
     output   = render(markdown, with: [:no_links])
