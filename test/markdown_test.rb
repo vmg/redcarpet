@@ -85,6 +85,16 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal expected, output
   end
 
+  # https://github.com/vmg/redcarpet/issues/789
+  def test_empty_dash_list_item_is_not_a_setext_header
+    assert_equal "<ul>\n<li>one</li>\n<li></li>\n</ul>", render("- one\n- ")
+    assert_equal "<ul>\n<li>one</li>\n<li></li>\n<li>two</li>\n</ul>", render("- one\n- \n- two")
+    assert_equal "<h2>one</h2>", render("one\n- ")
+    assert_equal "<h2>one</h2>", render("one\n-")
+    assert_equal "<h2>- one</h2>", render("- one\n---")
+    assert_equal "<ul>\n<li>one</li>\n<li>two</li>\n</ul>", render("- one\n- two")
+  end
+
   # https://github.com/vmg/redcarpet/issues/111
   def test_p_with_less_than_4space_indent_should_not_be_part_of_last_list_item
     text = <<-Markdown

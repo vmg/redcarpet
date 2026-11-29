@@ -1614,6 +1614,41 @@ prefix_oli(uint8_t *data, size_t size)
 	return i + 2;
 }
 
+/* A line of only "- " is an empty list item. It also matches a one-dash
+   setext underline, but that shape should stay a list item. */
+static int
+line_is_empty_dash_item(uint8_t *data, size_t size)
+{
+	size_t i = 0;
+
+	if (i < size && data[i] == ' ') i++;
+	if (i < size && data[i] == ' ') i++;
+	if (i < size && data[i] == ' ') i++;
+
+	if (i + 1 >= size || data[i] != '-' || data[i + 1] != ' ')
+		return 0;
+
+	i += 2;
+	while (i < size && data[i] == ' ')
+		i++;
+
+	return i >= size || data[i] == '\n';
+}
+
+static int
+next_line_is_empty_dash_item(uint8_t *data, size_t size)
+{
+	size_t i = 0;
+
+	while (i < size && data[i] != '\n')
+		i++;
+
+	if (++i >= size)
+		return 0;
+
+	return line_is_empty_dash_item(data + i, size - i);
+}
+
 /* prefix_uli • returns unordered list item prefix */
 static size_t
 prefix_uli(uint8_t *data, size_t size)
@@ -1629,7 +1664,10 @@ prefix_uli(uint8_t *data, size_t size)
 		data[i + 1] != ' ')
 		return 0;
 
-	if (is_next_headerline(data + i, size - i))
+	/* A following setext underline means this line is a heading, unless
+	   that line is itself an empty "- " item. */
+	if (is_next_headerline(data + i, size - i) &&
+		!next_line_is_empty_dash_item(data + i, size - i))
 		return 0;
 
 	return i + 2;
