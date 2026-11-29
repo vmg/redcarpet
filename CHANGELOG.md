@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* An empty unordered item (`- `) no longer turns the previous dash item into
+  a setext heading. A real underline (`---` or a single `-` with nothing
+  after it) is unchanged.
+
+  Fixes #789.
+
+  *Aditya*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
