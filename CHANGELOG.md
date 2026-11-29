@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* A tilde in a link or image address is left as `~`. It is an unreserved
+  character, and encoding it as `%7E` breaks text fragments (`#:~:text=`).
+
+  Fixes #793.
+
+  *Aditya*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
