@@ -307,6 +307,37 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal "<p>We are not <q><svg/onload=pwned></q></p>", output_disabled
   end
 
+  def test_quote_flag_honors_filter_html
+    text = 'Through "<em>NO</em>" here'
+
+    assert_equal "<p>Through <q>NO</q> here</p>", render(text, with: [:quote, :filter_html])
+    assert_equal "<p>Through <q><em>NO</em></q> here</p>", render(text, with: [:quote])
+    assert_equal "<p>Through NO here</p>", render('Through <em>NO</em> here', with: [:filter_html])
+  end
+
+  def test_quote_flag_honors_no_links_images_and_styles
+    link = 'See "<a href=\'https://example.com\'>site</a>"'
+    image = 'See "<img src=\'image.png\' />"'
+    style = 'See "<style>x</style>"'
+
+    assert_equal "<p>See <q>site</q></p>", render(link, with: [:quote, :no_links])
+    assert_equal "<p>See <q></q></p>", render(image, with: [:quote, :no_images])
+    assert_equal "<p>See <q>x</q></p>", render(style, with: [:quote, :no_styles])
+    assert_match %r{<img}, render(image, with: [:quote])
+  end
+
+  def test_quote_flag_honors_safe_links_only
+    unsafe = 'See "<a href=\'irc://chat.example\'>IRC</a>"'
+    safe = 'See "<a href=\'https://example.com\'>site</a>"'
+
+    unsafe_output = render(unsafe, with: [:quote, :safe_links_only])
+    safe_output = render(safe, with: [:quote, :safe_links_only])
+
+    assert_equal "<p>See <q>IRC</q></p>", unsafe_output
+    refute_includes unsafe_output, "irc:"
+    assert_equal "<p>See <q><a href='https://example.com'>site</a></q></p>", safe_output
+  end
+
   def test_that_fenced_flag_works
     text = <<-fenced.strip_heredoc
       This is a simple test

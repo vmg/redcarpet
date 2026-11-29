@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* A quote span honors `filter_html`, `no_links`, `no_images`, `no_styles`, and
+  `safe_links_only`. Raw tags inside `"..."` are filtered the same way they
+  are outside a quote, and an anchor whose address is not an allowed scheme
+  is removed when `safe_links_only` is set.
+
+  Fixes #829.
+
+  *Aditya*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.

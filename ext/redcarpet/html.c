@@ -249,18 +249,141 @@ rndr_highlight(struct buf *ob, const struct buf *text, void *opaque)
 	return 1;
 }
 
+/*
+ * href on a raw <a> inside a quote span. Missing or allowed addresses
+ * (http, https, ftp, mailto, a path, or an anchor) are kept. Anything else
+ * is unsafe, matching sd_autolink_issafe.
+ */
+static int
+quote_href_is_unsafe(const uint8_t *tag, size_t size)
+{
+	size_t i;
+
+	for (i = 0; i + 4 <= size; i++) {
+		size_t j, start, end;
+
+		if (strncasecmp((const char *)tag + i, "href", 4) != 0)
+			continue;
+		if (i > 0 && (isalnum(tag[i - 1]) || tag[i - 1] == '_' || tag[i - 1] == '-'))
+			continue;
+
+		j = i + 4;
+		while (j < size && isspace(tag[j]))
+			j++;
+		if (j >= size || tag[j] != '=')
+			continue;
+		j++;
+		while (j < size && isspace(tag[j]))
+			j++;
+		if (j >= size)
+			return 1;
+
+		if (tag[j] == '"' || tag[j] == '\'') {
+			uint8_t quote = tag[j++];
+			start = j;
+			while (j < size && tag[j] != quote)
+				j++;
+			end = j;
+		} else {
+			start = j;
+			while (j < size && !isspace(tag[j]) && tag[j] != '>')
+				j++;
+			end = j;
+		}
+
+		return !sd_autolink_issafe(tag + start, end - start);
+	}
+
+	return 0;
+}
+
+static int
+quote_should_drop_tag(const uint8_t *tag, size_t size, unsigned int flags, int *dropped_anchors)
+{
+	int kind;
+
+	if (flags & HTML_SKIP_HTML)
+		return 1;
+
+	if ((flags & HTML_SKIP_STYLE) && sdhtml_is_tag(tag, size, "style"))
+		return 1;
+
+	if ((flags & HTML_SKIP_IMAGES) && sdhtml_is_tag(tag, size, "img"))
+		return 1;
+
+	kind = sdhtml_is_tag(tag, size, "a");
+	if (!kind)
+		return 0;
+
+	if (flags & HTML_SKIP_LINKS)
+		return 1;
+
+	if (!(flags & HTML_SAFELINK))
+		return 0;
+
+	if (kind == HTML_TAG_OPEN && quote_href_is_unsafe(tag, size)) {
+		(*dropped_anchors)++;
+		return 1;
+	}
+
+	if (kind == HTML_TAG_CLOSE && *dropped_anchors > 0) {
+		(*dropped_anchors)--;
+		return 1;
+	}
+
+	return 0;
+}
+
+/* filter_html, no_links, no_images, no_styles, and safe_links_only apply to
+   raw tags copied into a quote span. HTML_ESCAPE is handled by the caller. */
+static void
+bufput_filtered_quote(struct buf *ob, const uint8_t *data, size_t size, unsigned int flags)
+{
+	size_t i = 0;
+	int dropped_anchors = 0;
+
+	while (i < size) {
+		size_t j, tag_size;
+
+		if (data[i] != '<') {
+			size_t start = i;
+			while (i < size && data[i] != '<')
+				i++;
+			bufput(ob, data + start, i - start);
+			continue;
+		}
+
+		j = i + 1;
+		while (j < size && data[j] != '>')
+			j++;
+		if (j >= size) {
+			bufput(ob, data + i, size - i);
+			return;
+		}
+
+		tag_size = j - i + 1;
+		if (!quote_should_drop_tag(data + i, tag_size, flags, &dropped_anchors))
+			bufput(ob, data + i, tag_size);
+		i = j + 1;
+	}
+}
+
 static int
 rndr_quote(struct buf *ob, const struct buf *text, void *opaque)
 {
+	struct html_renderopt *options = opaque;
+	unsigned int flags;
+
 	if (!text || !text->size)
 		return 0;
 
-	struct html_renderopt *options = opaque;
-
 	BUFPUTSL(ob, "<q>");
 
-	if (options->flags & HTML_ESCAPE)
+	flags = options->flags;
+	if (flags & HTML_ESCAPE)
 		escape_html(ob, text->data, text->size);
+	else if (flags & (HTML_SKIP_HTML | HTML_SKIP_STYLE | HTML_SKIP_IMAGES | HTML_SKIP_LINKS | HTML_SAFELINK))
+		bufput_filtered_quote(ob, text->data, text->size, flags);
 	else
 		bufput(ob, text->data, text->size);
 
