@@ -11,6 +11,7 @@
 
    * `apt-get install tidy`
    * `yum install tidy`
+   * `zypper install tidy`
    * `pacman -S tidyhtml`
 
 6. Check that unit tests pass with `rake test`.
