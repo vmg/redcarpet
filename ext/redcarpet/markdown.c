@@ -421,14 +421,14 @@ tag_length(uint8_t *data, size_t size, enum mkd_autolink *autolink)
 	while (i < size && (_isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
 		i++;
 
-	if (i > 1 && data[i] == '@') {
+	if (i > 1 && i < size && data[i] == '@') {
 		if ((j = is_mail_autolink(data + i, size - i)) != 0) {
 			*autolink = MKDA_EMAIL;
 			return i + j;
 		}
 	}
 
-	if (i > 2 && data[i] == ':') {
+	if (i > 2 && i < size && data[i] == ':') {
 		*autolink = MKDA_NORMAL;
 		i++;
 	}
