@@ -609,6 +609,18 @@ parse_emph1(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t size
 		i += len;
 		if (i >= size) return 0;
 
+		/* Skip a nested strong span before looking for the outer closer. */
+		if (_isspace(data[i - 1]) && i + 2 < size && data[i + 1] == c &&
+			data[i + 2] != c && !_isspace(data[i + 2])) {
+			size_t start = i + 2;
+			size_t end = start + find_emph_char(data + start, size - start, c);
+			if (end > start && end + 1 < size && data[end + 1] == c &&
+				!_isspace(data[end - 1])) {
+				i = end + 1;
+				continue;
+			}
+		}
+
 		if (data[i] == c && !_isspace(data[i - 1])) {
 
 			if (rndr->ext_flags & MKDEXT_NO_INTRA_EMPHASIS) {

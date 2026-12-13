@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* Keep strong emphasis inside emphasis when both use the same delimiter,
+  as in `*some **emphasized** text*`.
+
+  Fixes #794.
+
+  *babyakd*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
