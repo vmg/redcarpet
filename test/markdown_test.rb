@@ -448,6 +448,11 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal output, render(markdown, with: [:no_intra_emphasis])
   end
 
+  def test_strong_inside_emphasis
+    assert_equal "<p><em>some <strong>emphasized</strong> text</em></p>", render("*some **emphasized** text*")
+    assert_equal "<p><em>some <strong>emphasized</strong></em></p>", render("_some __emphasized___")
+  end
+
   def test_emphasis_escaping
     assert_equal "<p><strong>foo*</strong> <em>dd_dd</em></p>", render("**foo\\*** _dd\\_dd_")
   end
