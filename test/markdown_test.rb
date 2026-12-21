@@ -205,6 +205,21 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal expected, output
   end
 
+  def test_shortcut_image_before_a_linked_image
+    output   = render("# H1 ![first] ![second] [![third](/three)](/home)\n\n[first]: /one\n[second]: /two")
+    expected = %(<h1>H1 <img src="/one" alt="first"> <img src="/two" alt="second"> <a href="/home"><img src="/three" alt="third"></a></h1>)
+
+    assert_equal expected, output
+  end
+
+  def test_spaced_explicit_reference_takes_precedence_over_shortcut
+    assert_renders %(<p><a href="/two">one</a></p>), "[one] [two]\n\n[one]: /one\n[two]: /two"
+  end
+
+  def test_unknown_adjacent_reference_does_not_become_a_shortcut
+    assert_renders "<p>[one][missing]</p>", "[one][missing]\n\n[one]: /one"
+  end
+
   def test_whitespace_after_urls
     output   = render("Japan: http://www.abc.net.au/news/events/japan-quake-2011/beforeafter.htm (yes, japan)", with: [:autolink])
     expected = %(<p>Japan: <a href="http://www.abc.net.au/news/events/japan-quake-2011/beforeafter.htm">http://www.abc.net.au/news/events/japan-quake-2011/beforeafter.htm</a> (yes, japan)</p>)

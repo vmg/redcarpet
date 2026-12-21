@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* A shortcut image reference before a linked image is no longer left as text.
+
+  Fixes #670.
+
+  *Bennett Payoyo*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
