@@ -1184,20 +1184,27 @@ char_link(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t offset
 		i++;
 	}
 
-	/* reference style link */
-	else if (i < size && data[i] == '[') {
-		struct buf id = { 0, 0, 0, 0 };
-		struct link_ref *lr;
+	/* full, collapsed or shortcut reference link */
+	else {
+		struct link_ref *lr = NULL;
+		size_t ref_b = i;
+		i = txt_e + 1;
 
-		/* looking for the id */
-		i++;
-		link_b = i;
-		while (i < size && data[i] != ']') i++;
-		if (i >= size) goto cleanup;
-		link_e = i;
+		if (ref_b < size && data[ref_b] == '[') {
+			size_t ref_e = ref_b + 1;
+			while (ref_e < size && data[ref_e] != ']') ref_e++;
 
-		/* finding the link_ref */
-		if (link_b == link_e) {
+			if (ref_e < size && ref_e > ref_b + 1)
+				lr = find_link_ref(rndr->refs, data + ref_b + 1, ref_e - ref_b - 1);
+
+			if (lr || (ref_e < size && ref_e == ref_b + 1))
+				i = ref_e + 1;
+			else if (ref_b == i)
+				goto cleanup;
+			/* Otherwise the spaced '[' belongs to the following text. */
+		}
+
+		if (!lr) {
 			if (text_has_nl) {
 				struct buf *b = rndr_newbuf(rndr, BUFFER_SPAN);
 				size_t j;
@@ -1208,63 +1215,16 @@ char_link(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t offset
 					else if (data[j - 1] != ' ')
 						bufputc(b, ' ');
 				}
-
-				id.data = b->data;
-				id.size = b->size;
+				lr = find_link_ref(rndr->refs, b->data, b->size);
 			} else {
-				id.data = data + 1;
-				id.size = txt_e - 1;
+				lr = find_link_ref(rndr->refs, data + 1, txt_e - 1);
 			}
-		} else {
-			id.data = data + link_b;
-			id.size = link_e - link_b;
+			if (!lr)
+				goto cleanup;
 		}
 
-		lr = find_link_ref(rndr->refs, id.data, id.size);
-		if (!lr)
-			goto cleanup;
-
-		/* keeping link and title from link_ref */
 		link = lr->link;
 		title = lr->title;
-		i++;
-	}
-
-	/* shortcut reference style link */
-	else {
-		struct buf id = { 0, 0, 0, 0 };
-		struct link_ref *lr;
-
-		/* crafting the id */
-		if (text_has_nl) {
-			struct buf *b = rndr_newbuf(rndr, BUFFER_SPAN);
-			size_t j;
-
-			for (j = 1; j < txt_e; j++) {
-				if (data[j] != '\n')
-					bufputc(b, data[j]);
-				else if (data[j - 1] != ' ')
-					bufputc(b, ' ');
-			}
-
-			id.data = b->data;
-			id.size = b->size;
-		} else {
-			id.data = data + 1;
-			id.size = txt_e - 1;
-		}
-
-		/* finding the link_ref */
-		lr = find_link_ref(rndr->refs, id.data, id.size);
-		if (!lr)
-			goto cleanup;
-
-		/* keeping link and title from link_ref */
-		link = lr->link;
-		title = lr->title;
-
-		/* rewinding the whitespace */
-		i = txt_e + 1;
 	}
 
 	/* building content: img alt is escaped, link content is parsed */
