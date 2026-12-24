@@ -129,4 +129,34 @@ class HTMLTOCRenderTest < Redcarpet::TestCase
     assert output.match("Hello world")
     refute output.match("This is a comment")
   end
+
+  def test_filter_html_drops_raw_html_in_headings
+    output = render('# Title <img src=x onerror=alert(1)>', with: [:filter_html])
+
+    refute_match(/<img/, output)
+    assert_match "Title", output
+  end
+
+  def test_filter_html_keeps_inline_markup
+    output = render("# Title <b>bold</b> *em*
+
+## Second <script>x</script>", with: [:filter_html])
+
+    refute_match(/<b>/, output)
+    refute_match(/<script>/, output)
+    assert_match "Title bold <em>em</em>", output
+    assert_match "Second x", output
+  end
+
+  def test_raw_html_in_headings_is_kept_without_filter_html
+    output = render('# Title <img src=x onerror=alert(1)>')
+
+    assert_match "<img src=x onerror=alert(1)>", output
+  end
+
+  def test_escape_html_takes_precedence_over_filter_html
+    output = render('# Title <b>bold</b>', with: [:escape_html, :filter_html])
+
+    assert_match "&lt;b&gt;bold&lt;/b&gt;", output
+  end
 end

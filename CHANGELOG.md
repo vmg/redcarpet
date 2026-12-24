@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* `HTML_TOC` now honors the `filter_html` option and drops raw HTML found in
+  headings, as `Render::HTML` does. Before, the option was ignored and raw HTML
+  in a heading was copied into the table of contents. `escape_html` still takes
+  precedence over `filter_html`.
+
+  Fixes #837.
+
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.

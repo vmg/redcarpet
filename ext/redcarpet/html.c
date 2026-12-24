@@ -741,6 +741,22 @@ toc_header(struct buf *ob, const struct buf *text, int level, void *opaque)
 }
 
 static int
+toc_raw_html(struct buf *ob, const struct buf *text, void *opaque)
+{
+	struct html_renderopt *options = opaque;
+
+	/* filter_html drops raw HTML, as it does in the HTML renderer.
+	 * escape_html takes precedence over filter_html and is applied later,
+	 * to the whole heading text, so leave the raw HTML in place for it. */
+	if ((options->flags & HTML_SKIP_HTML) != 0 && (options->flags & HTML_ESCAPE) == 0)
+		return 1;
+
+	if (text && text->size)
+		bufput(ob, text->data, text->size);
+	return 1;
+}
+
+static int
 toc_link(struct buf *ob, const struct buf *link, const struct buf *title, const struct buf *content, void *opaque)
 {
 	if (content && content->size)
@@ -787,7 +803,7 @@ sdhtml_toc_renderer(struct sd_callbacks *callbacks, struct html_renderopt *optio
 		NULL,
 		NULL,
 		toc_link,
-		NULL,
+		toc_raw_html,
 		rndr_triple_emphasis,
 		rndr_strikethrough,
 		rndr_superscript,
