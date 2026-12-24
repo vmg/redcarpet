@@ -539,6 +539,10 @@ static VALUE rb_redcarpet_htmltoc_init(int argc, VALUE *argv, VALUE self)
 		if (rb_hash_aref(hash, CSTR2SYM("escape_html")) == Qtrue)
 			render_flags |= HTML_ESCAPE;
 
+		/* filter_html */
+		if (rb_hash_aref(hash, CSTR2SYM("filter_html")) == Qtrue)
+			render_flags |= HTML_SKIP_HTML;
+
 		/* Nesting level */
 		nesting_level = rb_hash_aref(hash, CSTR2SYM("nesting_level"));
 	}
