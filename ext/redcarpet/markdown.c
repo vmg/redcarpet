@@ -149,6 +149,7 @@ struct sd_markdown {
 	unsigned int ext_flags;
 	size_t max_nesting;
 	int in_link_body;
+	int in_html_anchor;
 };
 
 /***************************
@@ -465,6 +466,7 @@ static void
 parse_inline(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t size)
 {
 	size_t i = 0, end = 0, consumed = 0;
+	int in_html_anchor = rndr->in_html_anchor;
 	uint8_t action = 0;
 	struct buf work = { 0, 0, 0, 0 };
 
@@ -498,6 +500,9 @@ parse_inline(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t siz
 			consumed = i;
 		}
 	}
+
+	/* Keep an unclosed anchor local to this inline span. */
+	rndr->in_html_anchor = in_html_anchor;
 }
 
 /* find_emph_char • looks for the next emph uint8_t, skipping other constructs */
@@ -908,6 +913,21 @@ char_entity(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t offs
 	return end;
 }
 
+/* Track rendered anchors only: a renderer may strip, escape or replace a tag. */
+static void
+update_html_anchor(struct sd_markdown *rndr, const uint8_t *tag, size_t size)
+{
+	size_t name;
+
+	if (size < 3 || tag[0] != '<' || tag[size - 1] != '>' || tag[size - 2] == '/')
+		return;
+
+	name = tag[1] == '/' ? 2 : 1;
+	if (name + 1 < size && tolower(tag[name]) == 'a' &&
+		(tag[name + 1] == '>' || _isspace(tag[name + 1])))
+		rndr->in_html_anchor = tag[1] != '/';
+}
+
 /* char_langle_tag • '<' when tags or autolinks are allowed */
 static size_t
 char_langle_tag(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t offset, size_t size)
@@ -918,6 +938,9 @@ char_langle_tag(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t 
 	int ret = 0;
 
 	if (end > 2) {
+		if (rndr->in_html_anchor && altype != MKDA_NOT_AUTOLINK)
+			return 0;
+
 		if (rndr->cb.autolink && altype != MKDA_NOT_AUTOLINK) {
 			struct buf *u_link = rndr_newbuf(rndr, BUFFER_SPAN);
 			work.data = data + 1;
@@ -926,8 +949,12 @@ char_langle_tag(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t 
 			ret = rndr->cb.autolink(ob, u_link, altype, rndr->opaque);
 			rndr_popbuf(rndr, BUFFER_SPAN);
 		}
-		else if (rndr->cb.raw_html_tag)
+		else if (rndr->cb.raw_html_tag) {
+			size_t start = ob->size;
 			ret = rndr->cb.raw_html_tag(ob, &work, rndr->opaque);
+			if (ret && (rndr->ext_flags & MKDEXT_AUTOLINK) && ob->size > start)
+				update_html_anchor(rndr, ob->data + start, ob->size - start);
+		}
 	}
 
 	if (!ret) return 0;
@@ -940,7 +967,7 @@ char_autolink_www(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_
 	struct buf *link, *link_url, *link_text;
 	size_t link_len, rewind;
 
-	if (!rndr->cb.link || rndr->in_link_body)
+	if (!rndr->cb.link || rndr->in_link_body || rndr->in_html_anchor)
 		return 0;
 
 	link = rndr_newbuf(rndr, BUFFER_SPAN);
@@ -972,7 +999,7 @@ char_autolink_email(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, siz
 	struct buf *link;
 	size_t link_len, rewind;
 
-	if (!rndr->cb.autolink || rndr->in_link_body)
+	if (!rndr->cb.autolink || rndr->in_link_body || rndr->in_html_anchor)
 		return 0;
 
 	link = rndr_newbuf(rndr, BUFFER_SPAN);
@@ -992,7 +1019,7 @@ char_autolink_url(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_
 	struct buf *link;
 	size_t link_len, rewind;
 
-	if (!rndr->cb.autolink || rndr->in_link_body)
+	if (!rndr->cb.autolink || rndr->in_link_body || rndr->in_html_anchor)
 		return 0;
 
 	link = rndr_newbuf(rndr, BUFFER_SPAN);
@@ -2875,6 +2902,7 @@ sd_markdown_new(
 	md->opaque = opaque;
 	md->max_nesting = max_nesting;
 	md->in_link_body = 0;
+	md->in_html_anchor = 0;
 
 	return md;
 }

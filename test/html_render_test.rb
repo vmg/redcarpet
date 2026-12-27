@@ -132,6 +132,56 @@ class HTMLRenderTest < Redcarpet::TestCase
     assert output.include? '<a href="http://bar.com">'
   end
 
+  def test_autolinks_skip_html_anchor_text
+    markdown = '<a href="/site">https://example.org</a> https://example.net'
+    expected = '<p><a href="/site">https://example.org</a> <a href="https://example.net">https://example.net</a></p>'
+
+    assert_equal expected, render(markdown, with: [:autolink])
+  end
+
+  def test_autolinks_skip_formatted_text_inside_html_anchors
+    markdown = '<A HREF="/">**www.example.org** user@example.org</A> <abbr>www.example.org</abbr>'
+    expected = '<p><A HREF="/"><strong>www.example.org</strong> user@example.org</A> ' \
+               '<abbr><a href="http://www.example.org">www.example.org</a></abbr></p>'
+
+    assert_equal expected, render(markdown, with: [:autolink])
+  end
+
+  def test_autolinks_in_angle_brackets_inside_html_anchors
+    markdown = '<a href="/site"><https://example.org></a>'
+    expected = '<p><a href="/site">&lt;https://example.org&gt;</a></p>'
+
+    assert_equal expected, render(markdown, with: [:autolink])
+  end
+
+  def test_autolinks_still_work_when_anchor_tags_are_removed_or_escaped
+    markdown = '<a>https://example.org</a>'
+    link = '<a href="https://example.org">https://example.org</a>'
+
+    assert_equal "<p>#{link}</p>", render(markdown, with: [:autolink, :filter_html])
+    assert_equal "<p>&lt;a&gt;#{link}&lt;/a&gt;</p>", render(markdown, with: [:autolink, :escape_html])
+  end
+
+  def test_autolinks_still_work_when_the_renderer_replaces_html_anchors
+    renderer = Class.new(Redcarpet::Render::HTML) do
+      def raw_html(tag)
+        tag.sub('a', 'span')
+      end
+    end
+    parser = Redcarpet::Markdown.new(renderer, autolink: true)
+
+    assert_equal %(<p><span><a href="https://example.org">https://example.org</a></span></p>\n),
+      parser.render('<a>https://example.org</a>')
+  end
+
+  def test_unclosed_html_anchor_does_not_affect_the_next_paragraph
+    markdown = "<a>https://example.org\n\nhttps://example.net"
+    expected = "<p><a>https://example.org</p>\n\n" \
+               '<p><a href="https://example.net">https://example.net</a></p>'
+
+    assert_equal expected, render(markdown, with: [:autolink])
+  end
+
   def test_that_footnotes_work
     markdown = <<-Markdown.strip_heredoc
       This is a footnote.[^1]

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* The `:autolink` extension no longer creates nested links inside HTML anchors.
+
+  Fixes #599.
+
+  *Bhupesh Cholake*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
