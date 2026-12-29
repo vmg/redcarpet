@@ -59,6 +59,28 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal expected, output
   end
 
+  # https://github.com/vmg/redcarpet/issues/593
+  def test_standalone_hr_html_blocks
+    assert_renders "<hr>", "<hr>"
+    assert_renders "<hr />", "<hr />"
+    assert_renders %(<hr class="foo" id="bar">), %(<hr class="foo" id="bar">)
+    assert_renders %(<HR class="foo" />), %(<HR class="foo" />)
+    assert_renders "<hr/>", "<hr/>"
+
+    markdown = "before\n\n<hr class=\"foo\">\n\nafter"
+    expected = "<p>before</p>\n\n<hr class=\"foo\">\n\n<p>after</p>"
+    assert_renders expected, markdown
+
+    assert_renders "<p>Text <hr> end</p>", "Text <hr> end"
+    assert_renders "<hr>\n\n<p>foo</p>", "<hr>\nfoo"
+
+    assert_renders "<p>&lt;hr class=x</p>\n\n<p><strong>next</strong> <br></p>",
+                   "<hr class=x\n\n**next** <br>"
+    assert_renders "<p>&lt;hr class=&quot;x&quot;</p>\n\n<blockquote>\n</blockquote>",
+                   "<hr class=\"x\"\n>"
+    assert_renders "<hr>\n</hr>", "<hr>\n</hr>"
+  end
+
   # This isn't in the spec but is Markdown.pl behavior.
   def test_block_quotes_preceded_by_spaces
     output = render <<-Markdown.strip_heredoc
