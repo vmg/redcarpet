@@ -22,6 +22,11 @@
 
   *Mike Dalessio*
 
+* Email addresses containing underscores inside angle brackets are now parsed
+  as autolinks instead of being filtered as raw HTML.
+
+  Fixes #648.
+
 ## Version 3.6.1
 
 * Migrate Markdown objects to the `TypedData` API.

@@ -33,6 +33,13 @@ class HTMLRenderTest < Redcarpet::TestCase
     assert_equal "<p>Through NO DOUBLE NO</p>", output
   end
 
+  def test_filter_html_doesnt_filter_email_addresses_surrounded_by_tags_and_containing_underscore
+    markdown = "<a_bc@example.org>"
+    output   = render(markdown, with: [:filter_html, :no_intra_emphasis, :autolink])
+
+    assert_equal "<p><a href=\"mailto:a_bc@example.org\">a_bc@example.org</a></p>", output
+  end
+
   def test_filter_html_doesnt_break_two_space_hard_break
     markdown = "Lorem,  \nipsum\n"
     output   = render(markdown, with: [:filter_html])
