@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* Standalone single-line `<hr>` HTML blocks are no longer wrapped in `<p>` tags.
+
+  Fixes #593.
+
+  *SeverusZh*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.

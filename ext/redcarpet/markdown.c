@@ -2269,8 +2269,27 @@ parse_htmlblock(struct buf *ob, struct sd_markdown *rndr, uint8_t *data, size_t 
 		tag_end = htmlblock_end(curtag, rndr, data, size, 0);
 	}
 
-	if (!tag_end)
+	if (!tag_end) {
+		/* standalone single-line HR still uses the self-closing block path */
+		if (strcmp(curtag, "hr") == 0) {
+			i = 3;
+			while (i < size && data[i] != '>' && data[i] != '\n')
+				i++;
+
+			if (i + 1 < size && data[i] == '>') {
+				i++;
+				j = is_empty(data + i, size - i);
+				if (j) {
+					work.size = i + j;
+					if (do_render && rndr->cb.blockhtml)
+						rndr->cb.blockhtml(ob, &work, rndr->opaque);
+					return work.size;
+				}
+			}
+		}
+
 		return 0;
+	}
 
 	/* the end of the block has been found */
 	work.size = tag_end;
