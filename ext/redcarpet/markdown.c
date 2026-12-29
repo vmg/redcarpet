@@ -402,7 +402,7 @@ is_mail_autolink(uint8_t *data, size_t size)
 static size_t
 tag_length(uint8_t *data, size_t size, enum mkd_autolink *autolink)
 {
-	size_t i, j;
+	size_t i, j, k;
 
 	/* a valid tag can't be shorter than 3 chars */
 	if (size < 3) return 0;
@@ -420,6 +420,20 @@ tag_length(uint8_t *data, size_t size, enum mkd_autolink *autolink)
 	/* try to find the beginning of an URI */
 	while (i < size && (_isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
 		i++;
+
+	/* email addresses may contain underscores in the local part */
+	if (i < size && data[i] == '_') {
+		j = i;
+		while (j < size && (_isalnum(data[j]) || data[j] == '.' || data[j] == '+' || data[j] == '-' || data[j] == '_'))
+			j++;
+
+		if (j < size && data[j] == '@') {
+			if ((k = is_mail_autolink(data + j, size - j)) != 0) {
+				*autolink = MKDA_EMAIL;
+				return j + k;
+			}
+		}
+	}
 
 	if (i > 1 && data[i] == '@') {
 		if ((j = is_mail_autolink(data + i, size - i)) != 0) {
