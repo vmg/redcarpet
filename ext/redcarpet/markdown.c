@@ -1547,6 +1547,13 @@ is_headerline(uint8_t *data, size_t size)
 }
 
 static int
+is_uli_marker(uint8_t *data, size_t size)
+{
+	return size >= 2 && data[1] == ' ' &&
+		(data[0] == '*' || data[0] == '+' || data[0] == '-');
+}
+
+static int
 is_next_headerline(uint8_t *data, size_t size)
 {
 	size_t i = 0;
@@ -1556,6 +1563,19 @@ is_next_headerline(uint8_t *data, size_t size)
 
 	if (++i >= size)
 		return 0;
+
+	/* In a dash list, "- " is an empty item at the end of the
+	 * list or before another bullet. Keep other setext underlines. */
+	if (data[0] == '-' && i + 1 < size && data[i] == '-' && data[i + 1] == ' ') {
+		size_t blank = is_empty(data + i + 1, size - i - 1);
+		size_t next = i + 1 + blank;
+
+		if (!blank || next >= size || is_empty(data + next, size - next))
+			return 0;
+
+		if (is_uli_marker(data + next, size - next) && !is_hrule(data + next, size - next))
+			return 0;
+	}
 
 	return is_headerline(data + i, size - i);
 }
@@ -1624,9 +1644,7 @@ prefix_uli(uint8_t *data, size_t size)
 	if (i < size && data[i] == ' ') i++;
 	if (i < size && data[i] == ' ') i++;
 
-	if (i + 1 >= size ||
-		(data[i] != '*' && data[i] != '+' && data[i] != '-') ||
-		data[i + 1] != ' ')
+	if (!is_uli_marker(data + i, size - i))
 		return 0;
 
 	if (is_next_headerline(data + i, size - i))
