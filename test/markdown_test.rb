@@ -107,6 +107,24 @@ class MarkdownTest < Redcarpet::TestCase
     assert_equal expected, render(text)
   end
 
+  # https://github.com/vmg/redcarpet/issues/789
+  def test_empty_dash_list_item
+    assert_equal "<ul>\n<li>one</li>\n<li></li>\n</ul>", render("- one\n- ")
+  end
+
+  def test_empty_dash_item_before_another_item
+    assert_equal "<ul>\n<li>one</li>\n<li></li>\n<li>two</li>\n</ul>", render("- one\n- \n- two")
+  end
+
+  def test_setext_headings_with_dashes
+    assert_equal "<h2>one</h2>", render("one\n- ")
+    assert_equal "<h2>- one</h2>", render("- one\n-")
+    assert_equal "<h2>- one</h2>", render("- one\n---")
+    assert_equal "<h2>- one</h2>\n\n<hr>", render("- one\n- \n---")
+    assert_equal "<h2>- one</h2>\n\n<hr>", render("- one\n- \n- - -")
+    assert_equal "<h2>- one</h2>\n\n<h2>Next</h2>", render("- one\n- \n## Next")
+  end
+
   # http://github.com/rtomayko/rdiscount/issues/#issue/13
   def test_headings_with_trailing_space
     text = "The Ant-Sugar Tales \n"       +

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* An empty second item in a dash list no longer turns the first item
+  into a level-two heading.
+
+  Fixes #789.
+
+  *arimu1*
+
 * `HTML_TOC` no longer appends the footnotes block. A footnote is not a heading.
 
   Fixes #815.
